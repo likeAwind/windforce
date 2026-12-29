@@ -9,7 +9,6 @@
     const canNetwork = window.isSecureContext && typeof window.WebTransport === 'function';
 
     const params = new URLSearchParams(location.search);
-    const showDebug = params.get('mode') === 'debug';
     let clean = params.get('mode') === 'game';
     let layout = '', mapTab = true, battle = false, immersive = false;
     let freeze, ready = false, booted = false;
@@ -113,7 +112,7 @@
     ];
     for (const [index,[title,...rows]] of groups.entries()) {
         const group = document.createElement(index ? 'details' : 'div');
-        if (index) group.open = showDebug;
+        if (index) group.open = true;
         const heading = document.createElement(index ? 'summary' : 'h3');
         heading.textContent = title;
         group.appendChild(heading);
