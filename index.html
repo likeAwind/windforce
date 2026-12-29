@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c111b">
+  <title>Windforce · 沉钟地宫</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./showcase.css">
+  <link rel="icon" href="data:,">
+<script>window.wfGameHost="118.24.46.111";window.wfGameAddress="wss://118.24.46.111/ws";</script></head>
+<body>
+<div id="shell">
+  <header>
+    <svg class="crest" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 46 24 24 46 2 24Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 18h19l-4 5H13zm7 8h14l-5 9zm13-3 6-8h6L28 31l-3-4z" fill="currentColor"/></svg>
+    <strong>WINDFORCE</strong><span class="title">沉钟地宫</span>
+    <div id="actions">
+      <button id="toggle" aria-label="切换战斗监控" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span>战斗监控</span><kbd>T</kbd></button>
+      <button id="expand" aria-label="沉浸模式" title="沉浸模式"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div id="stage">
+      <div id="GameDiv" cc_exact_fit_screen="false">
+        <div id="Cocos3dGameContainer">
+          <canvas id="GameCanvas" width="1280" height="720" tabindex="0" aria-label="Windforce 游戏画面"></canvas>
+        </div>
+      </div>
+      <section id="battleLoading" hidden>
+        <small>WINDFORCE</small>
+        <h2 role="status">正在准备战斗</h2>
+        <div class="loadTrack"></div>
+        <div id="loadStats"></div>
+        <p id="loadTip"></p>
+      </section>
+      <section id="intro">
+        <div class="art"><img src="./showcase.png" alt="潮生在赤焰铸坊迎战镇钟狮将"><span>实机画面</span></div>
+        <h1>沉钟地宫</h1>
+        <p>操控潮生，穿过赤焰铸坊、千灯密窟，挑战守在沉钟大殿的镇钟狮将。</p>
+        <button id="play" class="gold">进入游戏</button>
+        <p id="advice">正在准备游戏…</p>
+      </section>
+      <div id="pad" aria-label="触摸操作">
+        <div id="stick" aria-label="移动"><i></i></div>
+        <div id="skills">
+          <button data-skill="41">踏浪</button><button data-skill="43">涌泉</button>
+          <button data-skill="44">回澜</button><button data-skill="45">苍龙</button>
+          <button data-skill="42">普攻</button>
+        </div>
+      </div>
+    </div>
+    <div id="strip">
+      <span class="light" data-status>准备中</span>
+      <span><b data-v="FPS">—</b> FPS</span><span><b data-v="Logic">—</b> Hz</span>
+      <span data-v="Transport">—</span><span id="ping">—</span>
+      <button id="more">详情 ↓</button>
+    </div>
+    <aside id="side">
+      <nav><button id="liveTab">战斗监控</button><button id="mapTab">技术架构</button></nav>
+      <section id="monitor">
+        <div class="sectionHead"><h2><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>战斗监控</h2><span id="summaryMode"></span>
+          <button id="freeze" title="冻结或继续读数 (F)" disabled><span data-status>等待战斗</span></button>
+        </div>
+        <div class="numbers">
+          <div>渲染 FPS<b data-v="FPS">—</b></div><div>逻辑 Hz<b data-v="Logic">—</b></div><div>战斗 Tick<b data-v="Counts">—</b></div>
+        </div>
+        <svg id="trend" viewBox="0 0 300 80" preserveAspectRatio="none" aria-label="最近十秒渲染帧率与逻辑频率曲线">
+          <path d="M1 5H299M1 28H299M1 51H299M1 74H299" stroke="#304052" stroke-dasharray="3 3"/>
+          <polyline id="fpsLine" stroke="var(--jade)"/><polyline id="hzLine" stroke="var(--blue)"/>
+        </svg>
+        <div class="scale"><span>最近 10 秒</span><span id="ceiling">每 0.5 秒采样</span></div>
+        <div id="readings"></div>
+        <div class="timing" data-v="Timing">进入战斗后显示实时数据</div>
+      </section>
+    </aside>
+    <section id="architecture">
+      <div class="sectionHead"><h2><svg viewBox="0 0 24 24"><path d="M8 3h8v6H8zM3 16h7v5H3zm11 0h7v5h-7zM12 9v4M6 16v-3h12v3"/></svg>技术架构</h2><span id="mode">链路示意</span></div>
+      <div id="diagram">
+        <div class="node" id="cocos"><strong>Cocos Creator</strong><small>玩家输入 · 本地模拟 · 渲染</small></div>
+        <div class="branches"><span>WebSocket</span><span>WebTransport</span></div>
+        <div class="pair">
+          <div class="node" id="go"><strong>Go Game</strong><small>角色 · 组队</small></div>
+          <div class="node" id="room"><strong>Node.js</strong><small>房间 · 分帧</small></div>
+        </div>
+        <div class="rpc"><span>gRPC</span></div>
+        <div class="node" id="worker"><strong>Battle Worker</strong><small>战斗模拟与验算</small></div>
+      </div>
+      <div class="core"><small>SHARED CORE <span id="version"></span></small><b>共享战斗核心</b><p>客户端与房间服共用 TypeScript 战斗规则，每秒推进 30 个逻辑步。画面独立渲染。</p></div>
+      <div class="note"><h3 id="flowTitle">战斗如何同步</h3><p id="flow"></p></div>
+      <p class="support" id="support"></p>
+    </section>
+  </main>
+  <footer>
+    <span><kbd>WASD</kbd> 移动</span><span><kbd>J</kbd> 连击</span><span><kbd>Space</kbd> 踏浪</span>
+    <span><kbd>K</kbd><kbd>L</kbd><kbd>U</kbd> 技能</span><span><kbd>F</kbd> 冻结读数</span>
+    <span id="sound"><kbd>M</kbd> 音效　<kbd>V</kbd> 人声</span>
+    <span class="light" id="connection">加载中</span>
+  </footer>
+</div>
+<template id="bootstrap"><!-- Polyfills bundle. -->
+
+<script src="src/polyfills.bundle.js" charset="utf-8"> </script>    
+
+
+<!-- SystemJS support. -->
+<script src="src/system.bundle.js" charset="utf-8"> </script>
+
+<!-- Import map -->
+<script src="src/import-map.json" type="systemjs-importmap" charset="utf-8"> </script>
+
+<script>
+    System.import('./index.js').catch(function(err) { console.error(err); })
+</script></template>
+<script src="./showcase.js"></script>
+</body>
+</html>
+
