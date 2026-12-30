@@ -6,7 +6,7 @@
     const stage = byId('stage'), side = byId('side'), architecture = byId('architecture');
     const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
     const wechat = /MicroMessenger/i.test(navigator.userAgent);
-    const canNetwork = window.isSecureContext && typeof window.WebTransport === 'function';
+    const canNetwork = window.isSecureContext && typeof window.WebSocket === 'function';
 
     const params = new URLSearchParams(location.search);
     let clean = params.get('mode') === 'game';
@@ -16,8 +16,8 @@
     const pressed = (id, active) => byId(id).setAttribute('aria-pressed',String(active));
     body.classList.toggle('touch',touch);
     byId('support').textContent = (wechat ? '微信内置浏览器 · ' : '') +
-        (canNetwork ? '已检测到 WebTransport。进入联网副本时验证连接。'
-            : '当前环境未提供安全的 WebTransport 连接。可登录后体验本地战斗。');
+        (canNetwork ? '联网优先使用 WebTransport，连接失败时改用 WebSocket。'
+            : '当前环境不支持安全联网。可登录后体验本地战斗。');
     byId('support').hidden = !wechat && canNetwork;
 
     function tabs() {
@@ -136,7 +136,8 @@
         '单人验算':'浏览器先执行操作，房间服用相同输入逐帧验算。对比本地 Tick 与已校验帧即可观察进度。',
         '帧同步':'每位玩家只发送自己的输入。房间服按帧汇集并广播，所有客户端按同一顺序推进战斗。'
     };
-    function flow(mode,online,connected,problem) {
+    function flow(mode,online,connected,problem,transport) {
+        set(document.querySelector('.branches span:last-child'),connected && transport ? transport : '战斗通道');
         const active = (el,on) => el.classList.toggle('on',!!on);
         active(byId('cocos'),ready);
         active(byId('go'),online);
@@ -148,7 +149,7 @@
         set(byId('mode'),mode || '链路示意');
         set(byId('summaryMode'),mode || '等待进入副本');
         set(byId('flowTitle'),problem || (mode ? '当前战斗' : '战斗如何同步'));
-        set(byId('flow'),explanations[mode] || '登录和组队由 Go 处理。联网战斗时，客户端通过 WebTransport 直连房间服。图中高亮表示当前使用的路径。');
+        set(byId('flow'),explanations[mode] || '登录和组队由 Go 处理。联网战斗时，客户端优先用 WebTransport 连接房间服，失败时改用 WebSocket。图中高亮表示当前使用的路径。');
     }
     let lastRoute = '';
     function update(v) {
@@ -159,10 +160,10 @@
         for (const el of status) set(el,alive ? (held?'已冻结':'LIVE') : '等待战斗');
         set(byId('ping'),alive && v.Clock !== '本地时钟' ? v.Latency : '');
         if (!alive) return;
-        const route = v.Clock + v.Timing + v.Business + v.Link;
+        const route = v.Clock + v.Timing + v.Business + v.Link + v.Transport;
         if (lastRoute === route) return;
         lastRoute = route;
-        flow(v.Clock,v.Business==='已连接',v.Link==='active', v.Business==='恢复中' ? '业务连接恢复中' : '');
+        flow(v.Clock,v.Business==='已连接',v.Link==='active', v.Business==='恢复中' ? '业务连接恢复中' : '',v.Transport);
         set(byId('connection'),v.Timing);
     }
     function trend(frames,steps,ceiling) {
