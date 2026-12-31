@@ -127,7 +127,75 @@
             line.append(name,value);
             group.appendChild(line);
         }
-        byId('readings').appendChild(group);
+        if (index === 0) byId('readings').prepend(group);
+        else byId('readings').appendChild(group);
+    }
+    const perf = byId('serverPerf');
+    const costs = [['Last','最近'],['Avg','平均'],['P95','P95'],['P99','P99'],['Max','最大']];
+    for (const [key,title] of costs) {
+        const row = byId('perfRows').insertRow();
+        set(row.insertCell(),title);
+        row.insertCell().id = 'room'+key;
+        row.insertCell().id = 'worker'+key;
+    }
+    const timingHistory = [];
+    let lastSample, waitingSince, watching = false;
+    function wantsTiming() {
+        return battle && !clean && !document.hidden && !byId('monitor').hidden && !perf.hidden && perf.open;
+    }
+    function resetTiming() {
+        lastSample = waitingSince = undefined;
+        timingHistory.length = 0;
+        perf.style.removeProperty('--load');
+        byId('perfData').hidden = true;
+        byId('perfNote').hidden = false;
+        set(byId('perfState'),'等待采样');
+        set(byId('perfNote'),'正在等待房间服的调度统计');
+    }
+    function serverTiming(sample,budget) {
+        const now = performance.now();
+        if (!sample) {
+            const stale = !!lastSample;
+            if (stale) resetTiming();
+            waitingSince ??= now;
+            if (stale || now-waitingSince > 3500) {
+                set(byId('perfState'),stale ? '读数已过期' : '暂无数据');
+                set(byId('perfNote'),'未收到调度统计，请确认房间服已开启监控。');
+            }
+            return;
+        }
+        if (lastSample === sample) return;
+        lastSample = sample;
+        waitingSince = undefined;
+        byId('perfData').hidden = false;
+        byId('perfNote').hidden = true;
+        const ratio = sample.workerAvg * 100 / budget;
+        const [state,color] = ratio > 100 ? ['超预算','#ff8289'] : ratio >= 75 ? ['接近上限','#ffab70'] :
+            ratio >= 50 ? ['注意','var(--gold)'] : ['充足','var(--jade)'];
+        perf.style.setProperty('--load',color);
+        set(byId('perfState'),state);
+        set(byId('perfHz'),sample.actualHz.toFixed(1)+' Hz');
+        set(byId('perfSlot'),'Worker #'+sample.slot);
+        set(byId('perfRooms'),'活跃房间 '+sample.activeRooms);
+        set(byId('perfRatio'),ratio.toFixed(1)+'%');
+        byId('perfMeter').firstElementChild.style.width = Math.min(100,ratio)+'%';
+        set(byId('perfBudget'),'每轮预算 '+budget.toFixed(2)+' ms');
+        for (const [key] of costs) {
+            for (const source of ['room','worker']) set(byId(source+key),sample[source+key].toFixed(3));
+        }
+        set(byId('perfSlow'),sample.workerSlow+' 次');
+        byId('perfSlow').classList.toggle('warn',sample.workerSlow > 0);
+        set(byId('perfCatch'),sample.catchUpSteps+' 步');
+        set(byId('perfDrop'),sample.droppedMs.toFixed(1)+' ms');
+        // 使用收包时刻定位横轴，低频读数只画一次。丢包、冻结和隐藏期间不补造采样。
+        timingHistory.push({at:now,room:sample.roomLast,worker:sample.workerLast});
+        while (timingHistory[0].at <= now-10000) timingHistory.shift();
+        const top = Math.max(.01,...timingHistory.map(p=>Math.max(p.room,p.worker))) * 1.1;
+        for (const source of ['room','worker']) {
+            const points = timingHistory.map(p => [269-(now-p.at)*268/10000,49-p[source]*46/top].join(','));
+            byId(source+'Line').setAttribute('points',points.join(' '));
+        }
+        set(byId('perfScale'),'0 – '+top.toFixed(3)+' ms');
     }
     const fields = Array.from(document.querySelectorAll('[data-v]'));
     const status = Array.from(document.querySelectorAll('[data-status]'));
@@ -153,8 +221,16 @@
     }
     let lastRoute = '';
     function update(v) {
+        const hidden = v.Clock !== '帧同步';
+        perf.hidden = hidden;
         for (const el of fields) set(el,v[el.dataset.v] || el.dataset.default || '—');
         const held = v.Hold === 'HOLD';
+        const visible = !held && wantsTiming();
+        if (visible !== watching) {
+            watching = visible;
+            if (!held) resetTiming();
+            if (!visible) set(byId('perfState'),held ? '已冻结' : '已暂停');
+        }
         const alive = !!v.Clock;
         byId('freeze').classList.toggle('held',held);
         for (const el of status) set(el,alive ? (held?'已冻结':'LIVE') : '等待战斗');
@@ -238,6 +314,8 @@
     }
     function end() {
         hideLoading();
+        watching = false;
+        resetTiming();
         freeze = undefined;
         battle = false;
         resetPad();
@@ -251,7 +329,7 @@
         selectTab(true);
         refit();
     }
-    const api = window.wfShowcase = { canNetwork, login, start, end, toggle, update, trend };
+    const api = window.wfShowcase = { canNetwork, login, start, end, toggle, update, trend, wantsTiming, serverTiming };
 
     // 一个指针独占摇杆，另一个指针可持续普攻。滑出、切后台和转屏都释放输入。
     const stick = byId('stick'), skills = byId('skills');

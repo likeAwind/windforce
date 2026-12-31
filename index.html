@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c111b">
   <title>Windforce · 沉钟地宫</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./showcase.css">
+  <link rel="stylesheet" href="./showcase.css?v=22-timing">
   <link rel="icon" href="data:,">
 <script>window.wfGameHost="118.24.46.111";window.wfGameAddress="wss://118.24.46.111/ws";</script></head>
 <body>
@@ -69,7 +69,31 @@
           <polyline id="fpsLine" stroke="var(--jade)"/><polyline id="hzLine" stroke="var(--blue)"/>
         </svg>
         <div class="scale"><span>最近 10 秒</span><span id="ceiling">每 0.5 秒采样</span></div>
-        <div id="readings"></div>
+        <div id="readings">
+          <details id="serverPerf" open hidden>
+            <summary>服务器性能<span id="perfState">等待采样</span></summary>
+            <small id="perfNote">正在等待房间服的调度统计</small>
+            <div id="perfData" hidden>
+              <div class="row"><span>服务端逻辑频率</span><b id="perfHz"></b></div>
+              <div class="row"><span id="perfSlot"></span><b id="perfRooms"></b></div>
+              <div class="row"><span>Worker 平均预算占用</span><b id="perfRatio"></b></div>
+              <div id="perfMeter"><div></div></div>
+              <div class="scale"><span>最近 10 秒</span><span id="perfBudget"></span></div>
+              <table aria-label="服务器调度耗时，单位毫秒">
+                <thead><tr><th>耗时 / ms</th><th>房间单步</th><th>Worker 整轮</th></tr></thead>
+                <tbody id="perfRows"></tbody>
+              </table>
+              <svg id="perfChart" viewBox="0 0 270 52" role="img" aria-label="房间单步和 Worker 整轮耗时采样曲线">
+                <path d="M1 3H269M1 26H269M1 49H269" stroke="#304052" stroke-dasharray="3 3"/>
+                <polyline id="workerLine" stroke="var(--blue)"/><polyline id="roomLine" stroke="var(--jade)"/>
+              </svg>
+              <div class="scale"><span>每秒采样 · 近 10 秒</span><span id="perfScale"></span></div>
+              <div class="row"><span>整轮超预算 · 近 10 秒</span><b id="perfSlow"></b></div>
+              <div class="row"><span>本局调度补步</span><b id="perfCatch"></b></div>
+              <div class="row"><span>本局舍弃时间</span><b id="perfDrop"></b></div>
+            </div>
+          </details>
+        </div>
         <div class="timing" data-v="Timing">进入战斗后显示实时数据</div>
       </section>
     </aside>
@@ -111,6 +135,6 @@
 <script>
     System.import('./index.js').catch(function(err) { console.error(err); })
 </script></template>
-<script src="./showcase.js"></script>
+<script src="./showcase.js?v=22-timing"></script>
 </body>
 </html>
